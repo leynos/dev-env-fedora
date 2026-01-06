@@ -23,6 +23,22 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONTAINER_NAME="dev-env-fedora-test-$$"
 IMAGE="registry.fedoraproject.org/fedora:43"
+WORKDIR="/root/dev-env-fedora"
+
+# Trap to print container name on failure
+on_error() {
+    echo
+    echo -e "\033[0;31m════════════════════════════════════════════════════════════════\033[0m"
+    echo -e "\033[0;31m  Test failed! Container preserved: ${CONTAINER_NAME}\033[0m"
+    echo -e "\033[0;31m════════════════════════════════════════════════════════════════\033[0m"
+    echo
+    echo "To debug:"
+    echo "    podman exec -it ${CONTAINER_NAME} bash"
+    echo
+    echo "To clean up:"
+    echo "    podman stop ${CONTAINER_NAME} && podman rm ${CONTAINER_NAME}"
+}
+trap on_error ERR
 
 # Colours for output
 RED='\033[0;31m'
@@ -76,19 +92,24 @@ section "Starting test container"
 
 podman run -d \
     --name "${CONTAINER_NAME}" \
-    -v "${SCRIPT_DIR}:/workspace:Z" \
-    -w /workspace \
     "${IMAGE}" \
     sleep infinity
 
 success "Container '${CONTAINER_NAME}' started"
 
 # ------------------------------------------------------------------------------
+section "Copying workspace to container"
+# ------------------------------------------------------------------------------
+
+podman cp "${SCRIPT_DIR}" "${CONTAINER_NAME}:${WORKDIR}"
+success "Workspace copied to ${WORKDIR}"
+
+# ------------------------------------------------------------------------------
 section "Installing prerequisites"
 # ------------------------------------------------------------------------------
 
 # Install minimal deps needed before the main script runs
-podman exec "${CONTAINER_NAME}" dnf install -y curl wget tar gzip sudo
+podman exec "${CONTAINER_NAME}" dnf install -y curl wget tar gzip sudo git
 
 # ------------------------------------------------------------------------------
 section "Configuring Git (non-interactive)"
@@ -99,12 +120,11 @@ podman exec "${CONTAINER_NAME}" git config --global user.name "Test User"
 podman exec "${CONTAINER_NAME}" git config --global user.email "test@example.com"
 
 # Create a modified git-setup that skips the prompts since we pre-configured
-podman exec "${CONTAINER_NAME}" bash -c '
-    sed -e "/^# Prompt for user identity/,/^git config --global user.email/d" \
-        /workspace/bin/git-setup > /tmp/git-setup-noninteractive
-    chmod +x /tmp/git-setup-noninteractive
-    mv /tmp/git-setup-noninteractive /workspace/bin/git-setup-test
-'
+podman exec "${CONTAINER_NAME}" bash -c "
+    sed -e '/^# Prompt for user identity/,/^git config --global user.email/d' \
+        ${WORKDIR}/bin/git-setup > ${WORKDIR}/bin/git-setup-test
+    chmod +x ${WORKDIR}/bin/git-setup-test
+"
 
 # ------------------------------------------------------------------------------
 section "Running bootstrap script"
@@ -112,12 +132,12 @@ section "Running bootstrap script"
 
 # Run the main script, but use the non-interactive git-setup
 # We need to modify shiny-new-pc.sh temporarily to use git-setup-test
-podman exec "${CONTAINER_NAME}" bash -c '
-    cd /workspace
-    sed "s|git-setup|git-setup-test|g" shiny-new-pc.sh > /tmp/shiny-new-pc-test.sh
-    chmod +x /tmp/shiny-new-pc-test.sh
-    /tmp/shiny-new-pc-test.sh
-'
+podman exec "${CONTAINER_NAME}" bash -c "
+    cd ${WORKDIR}
+    sed 's|git-setup|git-setup-test|g' shiny-new-pc.sh > shiny-new-pc-test.sh
+    chmod +x shiny-new-pc-test.sh
+    ./shiny-new-pc-test.sh
+"
 
 # ------------------------------------------------------------------------------
 section "Running sanity checks"
