@@ -3,6 +3,10 @@
 cargo-nextest
 cross
 
+# Git tooling
+# Semantic merge driver for reduced merge conflicts.
+mergiraf
+
 # GitHub Actions validation
 # Linter for GitHub Actions workflow files.
 action-validator
