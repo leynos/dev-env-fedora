@@ -45,7 +45,7 @@ pathmunge() {
         *:"$1":*)
             ;;
         *)
-            if [ "$2" = "after" ]; then
+            if [ "${2:-}" = "after" ]; then
                 PATH=$PATH:$1
             else
                 PATH=$1:$PATH
@@ -55,9 +55,8 @@ pathmunge() {
 
 # Add development tool directories to PATH
 for dir in \\
-{% for path in paths %}
-    "{{ path }}"{{ " \\\\" if not loop.last else "" }}
-{% endfor %}
+{%- for path in paths %}
+    "{{ path }}"{{ " \\\\" if not loop.last else "" }}{% endfor %}
 do
     if [ -d "$dir" ]; then
         pathmunge "$dir"

@@ -36,4 +36,4 @@ if [[ ! -f "$manifest" ]]; then
     exit 1
 fi
 
-grep -v '^#' "$manifest" | grep -v '^[[:space:]]*$' | xargs sudo dnf install
+grep -v '^#' "$manifest" | grep -v '^[[:space:]]*$' | xargs sudo dnf install -y

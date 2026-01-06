@@ -72,10 +72,21 @@ section "Configuring Git"
 success "Git configured"
 
 # ------------------------------------------------------------------------------
+section "Installing Python tools (uv)"
+# ------------------------------------------------------------------------------
+
+if [[ -f "${SCRIPT_DIR}/uv-tools.inf" ]]; then
+    "${BIN_DIR}/install-uv-tools" "${SCRIPT_DIR}/uv-tools.inf"
+    success "Python tools installed"
+else
+    warn "uv-tools.inf not found, skipping"
+fi
+
+# ------------------------------------------------------------------------------
 section "Setting up PATH"
 # ------------------------------------------------------------------------------
 
-"${BIN_DIR}/setup-paths"
+"${HOME}/.local/bin/uv" run --script "${BIN_DIR}/setup-paths"
 success "PATH configuration written to ~/.bashrc.d/00-paths"
 
 # Source the new PATH for this session
@@ -93,17 +104,6 @@ if [[ -f "${SCRIPT_DIR}/crates.inf" ]]; then
     success "Rust crates installed"
 else
     warn "crates.inf not found, skipping"
-fi
-
-# ------------------------------------------------------------------------------
-section "Installing Python tools (uv)"
-# ------------------------------------------------------------------------------
-
-if [[ -f "${SCRIPT_DIR}/uv-tools.inf" ]]; then
-    "${BIN_DIR}/install-uv-tools" "${SCRIPT_DIR}/uv-tools.inf"
-    success "Python tools installed"
-else
-    warn "uv-tools.inf not found, skipping"
 fi
 
 # ------------------------------------------------------------------------------

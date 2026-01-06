@@ -48,5 +48,5 @@ fi
 
 grep -v '^#' "$manifest" | grep -v '^[[:space:]]*$' | while read -r tool; do
     echo "Installing: $tool"
-    uv tool install "$tool"
+    "${HOME}/.local/bin/uv" tool install "$tool"
 done
